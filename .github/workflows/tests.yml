@@ -1,0 +1,28 @@
+name: KeySure checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        python: ['3.11', '3.14']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Desktop tests and model checks
+        working-directory: project_files
+        run: |
+          python test_install.py
+          if ($LASTEXITCODE) { exit 1 }
+          python -m compileall -q .
+          if ($LASTEXITCODE) { exit 1 }
+          python -m unittest discover -v
+      - name: Reproduce synthetic experiment
+        run: python project_files/lab.py --output build
+      - name: Test report behavior
+        run: node docs/check-demo.cjs build/demo.html
