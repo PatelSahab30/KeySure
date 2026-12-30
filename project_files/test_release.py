@@ -54,6 +54,14 @@ class ResearchTests(unittest.TestCase):
         stats = evaluate_scores([1,1],[1,1],self.root)
         self.assertAlmostEqual(stats["ROC_AUC"],.5)
 
+    def test_duplicate_enrollment_across_profiles(self):
+        from multi_user import cross_validate_profiles
+        rows = generate(self.root)
+        first = rows["P01"]["attempt_files"][0]
+        rows["P02"]["attempt_files"][1].write_bytes(first.read_bytes())
+        with self.assertRaisesRegex(ValueError, "Repeated enrollment"):
+            cross_validate_profiles(rows,self.root/"out")
+
     def test_rejects_copied_enrollment(self):
         rows = generate(self.root)
         rows["P01"]["holdout_files"][0].write_bytes(rows["P02"]["attempt_files"][0].read_bytes())
@@ -116,7 +124,7 @@ class DesktopTests(unittest.TestCase):
                 a._enroll_phrase_changed()
                 for j in range(5):
                     a.start_enrollment_capture()
-                    self.type_sample(prompt,center+j*.0001)
+                    self.type_sample(prompt,center+j*.0001+i*.000007)
                     a.stop_enrollment_capture()
             self.assertIsNotNone(a._selected()["model"])
         a.validate_profiles()

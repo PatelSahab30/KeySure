@@ -1,6 +1,6 @@
 # KeySure · Typing rhythm lab
 
-[![Windows tests](https://github.com/PatelSahab30/KeySure/actions/workflows/tests.yml/badge.svg)](https://github.com/PatelSahab30/KeySure/actions/workflows/tests.yml)
+[![Desktop and model checks](https://github.com/PatelSahab30/KeySure/actions/workflows/tests.yml/badge.svg)](https://github.com/PatelSahab30/KeySure/actions/workflows/tests.yml)
 
 **Can a model rank the right typist first and still reject them?** KeySure is a Python desktop experiment in behavioral biometrics. It learns from key hold times and gaps between keys. An offline dashboard lets you move the acceptance threshold and see what changes.
 

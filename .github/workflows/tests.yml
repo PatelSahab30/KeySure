@@ -26,3 +26,17 @@ jobs:
         run: python project_files/lab.py --output build
       - name: Test report behavior
         run: node docs/check-demo.cjs build/demo.html
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Tk and virtual display
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y python3-tk xvfb xauth
+      - name: Exercise desktop and report with a virtual display
+        run: |
+          xvfb-run -a /usr/bin/python3 -m unittest discover -s project_files -v
+          /usr/bin/python3 project_files/lab.py --output build
+          node docs/check-demo.cjs build/demo.html

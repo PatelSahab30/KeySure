@@ -449,8 +449,8 @@ class AuthenticatorApp:
         left.pack(side="left", fill="y", padx=(0, 12))
         left.configure(width=360)
         left.pack_propagate(False)
-        ttk.Label(left, text="2. Named profiles", style="CardTitle.TLabel").pack(anchor="w")
-        ttk.Label(left, text="Add one profile per person who should be recognized.", style="Card.TLabel").pack(anchor="w", pady=(4, 10))
+        ttk.Label(left, text="Participant aliases", style="CardTitle.TLabel").pack(anchor="w")
+        ttk.Label(left, text="Use a different alias for each participant.", style="Card.TLabel").pack(anchor="w", pady=(4, 10))
         form = ttk.Frame(left, style="Card.TFrame")
         form.pack(fill="x", pady=(0, 10))
         self.name_entry = ttk.Entry(form)
@@ -477,7 +477,7 @@ class AuthenticatorApp:
 
         right = ttk.Frame(body, style="Card.TFrame", padding=18)
         right.pack(side="left", fill="both", expand=True)
-        ttk.Label(right, text="3. Build this person's typing profile", style="CardTitle.TLabel").pack(anchor="w")
+        ttk.Label(right, text="Capture typing samples", style="CardTitle.TLabel").pack(anchor="w")
         self.selected_name = tk.StringVar(value="Select or add a person")
         ttk.Label(right, textvariable=self.selected_name, style="Metric.TLabel").pack(anchor="w", pady=(4, 2))
         enrollment_help = ttk.Label(right, text="Type each lowercase practice phrase five times (15 new samples total). Prompts have no capital letters or final punctuation. Older samples remain preserved but are not reused because their keystroke timing was captured with different prompts.",
@@ -519,7 +519,7 @@ class AuthenticatorApp:
         profile_detail_label = ttk.Label(right, textvariable=self.profile_detail, style="Card.TLabel", justify="left", wraplength=1100)
         profile_detail_label.pack(fill="x", anchor="w")
         self._wrap_to_available_width(profile_detail_label)
-        self.enroll_status = tk.StringVar(value="Set a shared password in Access & password, then add a person's name and capture their samples.")
+        self.enroll_status = tk.StringVar(value="Set a shared password, then add an alias to begin.")
         enroll_status_label = ttk.Label(right, textvariable=self.enroll_status, style="Card.TLabel", wraplength=1100)
         enroll_status_label.pack(fill="x", anchor="w", pady=(12, 0))
         self._wrap_to_available_width(enroll_status_label)
@@ -641,7 +641,7 @@ class AuthenticatorApp:
         self._wrap_to_available_width(description)
         self.validate_button = ttk.Button(card, text="Run validation", style="Accent.TButton", command=self.validate_profiles)
         self.validate_button.pack(anchor="w", pady=(0, 12))
-        self.validation_summary = tk.StringVar(value="Enroll at least two people with five or more samples each.")
+        self.validation_summary = tk.StringVar(value="Collect 15 samples per person.")
         summary_label = ttk.Label(card, textvariable=self.validation_summary, style="Metric.TLabel", wraplength=1000)
         summary_label.pack(fill="x", anchor="w", pady=(0, 12))
         self._wrap_to_available_width(summary_label)
@@ -804,13 +804,13 @@ class AuthenticatorApp:
         keep_selected = previous_selection[0] if previous_selection else None
         if self.vault:
             self.vault_badge.set("SHARED PASSWORD SET")
-            self.enroll_password_status.set("Shared password is set. Enter it on Access & password; manage it with the password options there.")
+            self.enroll_password_status.set("Password set. Collect 15 samples per participant, then open Calibration.")
             self.password_help.set("PASSWORD ALREADY SET · Enter the shared password below to test access.")
             self.create_password_button.pack_forget()
             self.change_password_button.pack(side="left", padx=(7, 0))
         else:
-            self.vault_badge.set("SET PASSWORD TO BEGIN")
-            self.enroll_password_status.set("Shared password not set. Set one in Access & password before adding profiles.")
+            self.vault_badge.set("SETUP NEEDED")
+            self.enroll_password_status.set("Set a shared demo password before adding profiles.")
             self.password_help.set("NO SHARED PASSWORD SET · Create one below to enable access testing.")
             self.create_password_button.pack(side="left")
             self.change_password_button.pack_forget()
@@ -845,6 +845,12 @@ class AuthenticatorApp:
             current_ids = sorted(key for key, record in self.records.items() if record.get("model"))
             if self.cv_result.get("profile_ids") != current_ids:
                 self._invalidate_validation()
+        ready_profiles = sum(bool(r.get("model")) for r in self.records.values())
+        if not self.cv_result:
+            self.validation_summary.set(
+                f"{ready_profiles} ready profiles. " +
+                ("Run validation to set the access threshold." if ready_profiles >= 2 else
+                 "Enroll at least two people with five samples per prompt (15 per person)."))
         if self.cv_result:
             far = self.cv_result.get("target_far_actual", self.cv_result.get("target_far", 0.05))
             frr = self.cv_result.get("target_frr_actual", 0.0)
@@ -924,6 +930,8 @@ class AuthenticatorApp:
             self.cancel_current_capture()
         self.close_password_flow()
         self._refresh_all()
+        if not changed:
+            self.notebook.select(self.enroll_tab)
         title = "Password updated" if changed else "Password configured"
         detail = "Only a salted password hash is saved. Use a unique demo password."
         messagebox.showinfo(title, detail)

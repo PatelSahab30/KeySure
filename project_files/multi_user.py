@@ -52,6 +52,7 @@ def cross_validate_profiles(profiles: dict[str, dict[str, Any]], output: Path,
     if len({r["name"].casefold() for r in profiles.values()}) != len(profiles):
         raise ValueError("Use distinct profile names")
     seen = set()
+    unique_timings = set()
     prepared: dict[str, dict[str, Any]] = {}
     for profile_id, record in profiles.items():
         files = usable_attempt_files([Path(item) for item in record.get("attempt_files", [])])
@@ -59,6 +60,11 @@ def cross_validate_profiles(profiles: dict[str, dict[str, Any]], output: Path,
             if path.resolve() in seen:
                 raise ValueError("Duplicate enrollment path")
             seen.add(path.resolve())
+            features = load_attempt(path)
+            values = tuple(tuple(features[k]) for k in ("dwell_time", "flight_time"))
+            if values in unique_timings:
+                raise ValueError("Repeated enrollment timings. Collect distinct attempts.")
+            unique_timings.add(values)
         if len(files) < min_attempts:
             raise ValueError(f"{record['name']} needs at least {min_attempts} saved samples")
         groups: dict[str, list[Path]] = {}
